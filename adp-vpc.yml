@@ -1,0 +1,95 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Template to build a Full VPC
+
+Resources:
+
+  # VPC
+  ADPVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: ADP-VPC
+
+  # Internet Gateway
+  ADPInternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: ADP-IGW
+
+  # Attach Internet Gateway to VPC
+  ADPAttachGateway:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref ADPVPC
+      InternetGatewayId: !Ref ADPInternetGateway
+
+  # Public Subnet
+  ADPPUBSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref ADPVPC
+      CidrBlock: 10.0.0.0/24
+      AvailabilityZone: af-south-1a
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: ADP-PUB-SUB
+
+  # Private Subnet
+  ADPPVTSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref ADPVPC
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: af-south-1b
+      Tags:
+        - Key: Name
+          Value: ADP-PVT-SUB
+
+  # Public Route Table
+  ADPPUBRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref ADPVPC
+      Tags:
+        - Key: Name
+          Value: ADP-PUB-RT
+
+  # Private Route Table
+  ADPPVTRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref ADPVPC
+      Tags:
+        - Key: Name
+          Value: ADP-PVT-RT
+
+  # Public Route: Internet Gateway
+  ADPPUBRoute:
+    Type: AWS::EC2::Route
+    DependsOn: ADPAttachGateway
+    Properties:
+      RouteTableId: !Ref ADPPUBRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref ADPInternetGateway
+
+  # Associate Public Subnet with Public Route Table
+  ADPPUBSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref ADPPUBSubnet
+      RouteTableId: !Ref ADPPUBRouteTable
+
+  # Associate Private Subnet with Private Route Table
+  ADPPVTSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref ADPPVTSubnet
+      RouteTableId: !Ref ADPPVTRouteTable
